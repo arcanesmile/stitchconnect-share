@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A post on StitchConnect</title>
+  <meta name="description" content="See this look on StitchConnect, where makers and style lovers meet." />
+  <meta property="og:title" content="A post on StitchConnect" />
+  <meta property="og:description" content="See this look on StitchConnect, where makers and style lovers meet." />
+  <meta property="og:image" content="https://arcanesmile.github.io/stitchconnect-share/assets/og.jpg" />
+  <meta property="og:type" content="article" />
+  <meta name="theme-color" content="#C94D35" />
+  <link rel="icon" href="../assets/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital@0;1&family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <main class="wrap">
+    <a class="brand" href="../">stitch<em>connect</em></a>
+    <div class="kicker">SHARED WITH YOU</div>
+    <div id="post" class="card"><div class="state">Loading the post…</div></div>
+    <div class="actions">
+      <a id="open" class="btn btn-primary" href="#">Open in StitchConnect</a>
+      <a id="download" class="btn btn-ghost" href="https://github.com/arcanesmile/stitchconnect-share/releases/latest/download/StitchConnect.apk">Get the app for Android</a>
+    </div>
+    <p class="note">Don’t have the app yet? Download it, then tap this link again to see the post inside StitchConnect.</p>
+  </main>
+  <script>
+    (function () {
+      var PREVIEW = 'https://dlrtqfoismponfmjhoct.supabase.co/functions/v1/share-preview';
+      var id = new URLSearchParams(location.search).get('id') || '';
+      var valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      var box = document.getElementById('post');
+      var open = document.getElementById('open');
+      var android = /android/i.test(navigator.userAgent);
+      var appLink = 'stitchconnect://post/' + id;
+      // Chrome on Android needs an intent link; it falls back to the download if the app is missing.
+      open.href = android
+        ? 'intent://post/' + id + '#Intent;scheme=stitchconnect;package=com.stitchconnect.app;S.browser_fallback_url=' +
+          encodeURIComponent(document.getElementById('download').href) + ';end'
+        : appLink;
+      function text(tag, cls, value) {
+        var el = document.createElement(tag);
+        if (cls) el.className = cls;
+        el.textContent = value;
+        return el;
+      }
+      function fail(message) {
+        box.innerHTML = '';
+        box.appendChild(text('div', 'state', message));
+      }
+      if (!valid) return fail('This link looks incomplete.');
+      fetch(PREVIEW + '?id=' + encodeURIComponent(id))
+        .then(function (response) { return response.json().then(function (body) { return { ok: response.ok, body: body }; }); })
+        .then(function (result) {
+          if (!result.ok) return fail('This post is private or no longer available. Open the app to see more from StitchConnect.');
+          var post = result.body;
+          document.title = post.creator + ' on StitchConnect';
+          box.innerHTML = '';
+          var who = document.createElement('div');
+          who.className = 'who';
+          var avatar;
+          if (post.avatar) {
+            avatar = document.createElement('img');
+            avatar.src = post.avatar;
+            avatar.alt = '';
+          } else {
+            avatar = text('div', '', (post.creator || 'S').charAt(0).toUpperCase());
+          }
+          avatar.className = 'avatar';
+          who.appendChild(avatar);
+          var names = document.createElement('div');
+          names.appendChild(text('div', 'name', post.creator));
+          if (post.username) names.appendChild(text('div', 'handle', '@' + post.username));
+          who.appendChild(names);
+          box.appendChild(who);
+          if (post.image) {
+            var img = document.createElement('img');
+            img.className = 'photo';
+            img.src = post.image;
+            img.alt = 'Post by ' + post.creator;
+            box.appendChild(img);
+          }
+          if (post.caption) {
+            var caption = document.createElement('div');
+            caption.className = 'caption';
+            caption.appendChild(text('b', '', post.creator + ' '));
+            caption.appendChild(document.createTextNode(post.caption));
+            box.appendChild(caption);
+          }
+        })
+        .catch(function () { fail('Could not load the post. Check your connection and try again.'); });
+    })();
+  </script>
+</body>
+</html>
